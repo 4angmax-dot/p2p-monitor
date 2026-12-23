@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Настройки</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--ink:var(--tg-theme-text-color,#17212b);--mut:var(--tg-theme-hint-color,#707b85);--acc:var(--tg-theme-button-color,#2a7fc4);--on:var(--tg-theme-button-text-color,#fff);--soft:var(--tg-theme-secondary-bg-color,#eef1f4)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+form{max-width:480px;margin:auto;padding:16px 20px 88px;display:grid;gap:22px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:8px;color:var(--mut);font-size:15px}
+input,button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.price{display:grid;grid-template-columns:52px 1fr 52px;align-items:center}
+.price button{height:52px;border:0;border-radius:50%;background:var(--soft);font-size:26px;line-height:1;cursor:pointer}
+.price input{width:100%;border:0;background:none;text-align:center;font-size:56px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;padding:0;border-radius:8px}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;color:var(--mut)}
+.line{width:100%;height:48px;border:0;border-bottom:2px solid var(--soft);background:none;color:var(--ink);font-size:21px;font-variant-numeric:tabular-nums;padding:0;border-radius:0;outline:0}
+.line:focus{border-color:var(--acc)}
+::placeholder{color:var(--mut);opacity:.75}
+.scale{display:flex;background:var(--soft);border-radius:12px;padding:3px}
+.scale label{flex:1;position:relative}
+.scale input,.bank input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.scale span{display:block;text-align:center;padding:10px 2px;border-radius:9px}
+.scale input:checked+span{background:var(--bg);font-weight:600}
+.scale input:focus-visible+span,.bank input:focus-visible+span{outline:2px solid var(--acc)}
+#list{margin-top:4px}
+#all{border:0;background:none;padding:0;min-height:44px;color:var(--tg-theme-link-color,var(--acc));cursor:pointer}
+.bank{position:relative;display:block}
+.bank span{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-radius:6px}
+.bank input:checked+span{font-weight:600}
+.bank input:checked+span::after{content:"";width:7px;height:13px;margin-right:6px;border:solid var(--acc);border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
+#none{color:var(--mut);padding:12px 0}
+#err{color:var(--tg-theme-destructive-text-color,#c62f2f);margin:0}
+#bar{position:fixed;inset:auto 0 0;padding:10px 20px 16px;background:var(--bg)}
+#save{display:block;width:100%;max-width:440px;margin:auto;height:52px;border:0;border-radius:12px;background:var(--acc);color:var(--on);font-weight:600;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<form id="f" novalidate>
+  <fieldset><legend>Присылать, если за 1 USDT дают от, грн</legend>
+    <div class="price"><button type="button" data-step="-0.05" aria-label="Меньше на 5 копеек">−</button>
+    <input id="price" inputmode="decimal" autocomplete="off" placeholder="48,00" aria-label="Цена от">
+    <button type="button" data-step="0.05" aria-label="Больше на 5 копеек">+</button></div></fieldset>
+  <fieldset><legend>Сколько продаёте, грн</legend>
+    <div class="pair"><input class="line" id="from" inputmode="numeric" autocomplete="off" placeholder="от" aria-label="Сумма от"><span>–</span>
+    <input class="line" id="to" inputmode="numeric" autocomplete="off" placeholder="до" aria-label="Сумма до"></div></fieldset>
+  <fieldset><legend id="picked"></legend>
+    <input class="line" id="find" type="search" autocomplete="off" placeholder="Найти банк" aria-label="Найти банк">
+    <div id="list"></div><div id="none" hidden>Такого банка на Binance нет</div>
+    <button type="button" id="all">Все банки</button></fieldset>
+  <fieldset><legend>Успешных сделок у покупателя</legend><div class="scale" id="rate"></div></fieldset>
+  <fieldset><legend>Проверять</legend><div class="scale" id="every"></div></fieldset>
+  <p id="err" role="alert" hidden></p>
+  <div id="bar"><button id="save">Сохранить</button></div>
+</form>
+<script>
+const BANKS = [["mono", "Монобанк"], ["privat", "ПриватБанк"], ["pumb", "ПУМБ"], ["abank", "А-Банк"], ["raif", "Райффайзен"], ["oschad", "Ощадбанк"], ["sense", "Sense Bank"], ["otp", "ОТП Банк"], ["ukrsib", "Укрсиббанк"], ["alliance", "Альянс"], ["izi", "izibank"], ["idea", "Идея Банк"], ["ukrgas", "Укргазбанк"], ["agricole", "Креди Агриколь"], ["dnipro", "Кредит Днепр"], ["pivdenny", "Пивденный"], ["kredo", "Кредобанк"], ["vlasnyi", "Власный Рахунок"], ["accord", "Аккордбанк"], ["tas", "Таскомбанк"], ["pravex", "Правекс"], ["rada", "Радабанк"], ["piraeus", "Пиреус"], ["ukrexim", "Укрэксимбанк"], ["crystal", "Кристалбанк"], ["sport", "Спортбанк"], ["alior", "Alior Bank"], ["iban", "Другой по IBAN"]];
+const tg = window.Telegram?.WebApp, inTg = !!tg?.platform && tg.platform !== "unknown", $ = id => document.getElementById(id);
+const fmt = n => n == null ? "" : String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0");
+const money = n => n.toFixed(2).replace(".", ",");
+const num = s => { s = s.replace(/\s/g, "").replace(",", "."); return s === "" ? null : /^\d+(\.\d+)?$/.test(s) && +s > 0 ? +s : NaN; };
+const scale = (id, opts) => $(id).innerHTML = opts.map(([v, t]) => `<label><input type="radio" name="${id}" value="${v}"><span>${t}</span></label>`).join("");
+scale("rate", [["", "Любой"], [90, "90%"], [95, "95%"], [98, "98%"]]);
+scale("every", [[1, "1 мин"], [5, "5 мин"], [15, "15 мин"]]);
+$("list").innerHTML = BANKS.map(([k, t]) => `<label class="bank"><input type="checkbox" value="${k}"><span>${t}</span></label>`).join("");
+const boxes = [...document.querySelectorAll(".bank input")];
+const picked = () => boxes.filter(b => b.checked);
+let all = false;
+// без поиска видны выбранные банки и четыре самых частых
+function list() {
+  const q = $("find").value.trim().toLowerCase();
+  boxes.forEach((b, i) => b.parentNode.hidden = !(q ? b.nextSibling.textContent.toLowerCase().includes(q) : all || i < 4 || b.checked));
+  $("none").hidden = boxes.some(b => !b.parentNode.hidden);
+  $("all").hidden = !!q;
+  $("all").textContent = all ? "Свернуть" : "Все банки";
+  $("picked").textContent = "На какие карты" + (picked().length ? "" : ": любые");
+}
+
+function fill(s) {
+  $("price").value = s.price_from ? money(s.price_from) : "";
+  $("from").value = fmt(s.sum_from); $("to").value = fmt(s.sum_to);
+  boxes.forEach(b => b.checked = s.banks.includes(b.value));
+  document.querySelector(`[name=rate][value="${s.rate ?? ""}"]`).checked = true;
+  document.querySelector(`[name=every][value="${s.every}"]`).checked = true;
+  list();
+}
+fill({price_from: null, sum_from: null, sum_to: null, banks: [], rate: 95, every: 1});
+// прошлые настройки лежат в облаке Telegram: одни и те же на телефоне и компьютере
+if (inTg && tg.isVersionAtLeast("6.9")) tg.CloudStorage.getItem("s", (e, v) => { if (!e && v) fill(JSON.parse(v)); });
+
+$("list").onchange = () => { if ($("find").value) $("find").value = ""; list(); };
+$("find").oninput = list;
+$("all").onclick = () => { all = !all; list(); };
+document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+  $("price").value = money(Math.max(0.05, (num($("price").value) || 48) + +b.dataset.step));
+});
+["from", "to"].forEach(id => $(id).onblur = () => { const n = num($(id).value); if (n) $(id).value = fmt(Math.round(n)); });
+
+$("f").onsubmit = e => {
+  e.preventDefault();
+  const radio = n => document.querySelector(`[name=${n}]:checked`).value;
+  const s = {price_from: num($("price").value), sum_from: num($("from").value), sum_to: num($("to").value),
+    banks: picked().map(b => b.value), rate: +radio("rate") || null, every: +radio("every")};
+  const err = !s.price_from ? "Напишите цену, например 48,05" : Number.isNaN(s.sum_from) || Number.isNaN(s.sum_to) ? "Сумму напишите цифрами, например 5000"
+    : s.sum_from && s.sum_to && s.sum_from > s.sum_to ? "Сумма «от» больше, чем «до»" : "";
+  $("err").textContent = err; $("err").hidden = !err;
+  if (err) return $("err").scrollIntoView({block: "center"});
+  const text = JSON.stringify(s), send = () => tg.sendData(text);
+  if (!inTg) return console.log(text);
+  tg.isVersionAtLeast("6.9") ? tg.CloudStorage.setItem("s", text, send) : send();
+};
+if (inTg) { tg.ready(); tg.expand(); }
+</script>
+</body>
+</html>
